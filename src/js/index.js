@@ -5,8 +5,11 @@
 
 import { clamp, escapeHTML, formatCurrencyBRL, formatDate, generateId } from "./utils.js";
 
-// 1. Variáveis Globais e Seletores de Elementos
+// Obtendo os elementos do formulário.
+const amount = document.getElementById("amount");
 
-// 2. Funções Principais
-
-// 3. Eventos (Clicks, Forms, etc)
+// Manipulando o input amount para receber somente números.
+amount.addEventListener("input", () => {
+  const hasCharactersRegex = /\D+/g;
+  amount.value = amount.value.replace(hasCharactersRegex, "");
+});
