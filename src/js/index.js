@@ -5,10 +5,8 @@
 
 import { clamp, escapeHTML, formatDate, generateId } from "./utils.js";
 
-// Cotação de moedas do dia.
-const USD = 4.87;
-const EUR = 5.32;
-const GBP = 6.08;
+// Variável para armazenar as taxas de câmbio atualizadas da API.
+let exchangeRates = {};
 
 // Obtendo os elementos do formulário.
 const form = document.querySelector("form");
@@ -17,6 +15,32 @@ const currency = document.getElementById("currency");
 const footer = document.querySelector("main footer");
 const description = document.getElementById("description");
 const result = document.getElementById("result");
+
+// Função para buscar as taxas de câmbio atualizadas da API.
+async function loadExchangeRates() {
+  try {
+    const response = await fetch("https://api.exchangerate-api.com/v4/latest/BRL");
+    const data = await response.json();
+
+    // Calcula o inverso das taxas para converter moedas para BRL.
+    exchangeRates = {
+      USD: 1 / data.rates.USD,
+      EUR: 1 / data.rates.EUR,
+      GBP: 1 / data.rates.GBP,
+    };
+  } catch (error) {
+    console.error("Erro ao buscar taxas de câmbio:", error);
+    // Fallback para valores padrão caso a API falhe.
+    exchangeRates = {
+      USD: 4.87,
+      EUR: 5.32,
+      GBP: 6.08,
+    };
+  }
+}
+
+// Carrega as taxas de câmbio ao inicializar.
+loadExchangeRates();
 
 // Manipulando o input amount para receber somente números.
 amount.addEventListener("input", () => {
@@ -30,13 +54,13 @@ form.onsubmit = (event) => {
 
   switch (currency.value) {
     case "USD":
-      convertCurrency(amount.value, USD, "US$");
+      convertCurrency(amount.value, exchangeRates.USD, "US$");
       break;
     case "EUR":
-      convertCurrency(amount.value, EUR, "€");
+      convertCurrency(amount.value, exchangeRates.EUR, "€");
       break;
     case "GBP":
-      convertCurrency(amount.value, GBP, "£");
+      convertCurrency(amount.value, exchangeRates.GBP, "£");
       break;
   }
 };
