@@ -3,15 +3,25 @@
   DESCRIÇÃO: Script principal para funcionalidades do site.
 */
 
-import { clamp, escapeHTML, formatDate, generateId } from "./utils.js";
-
 // Variável para armazenar as taxas de câmbio atualizadas da API.
 let exchangeRates = {};
 
+// Guarda a última caixa usada para permitir conversão em ambos os sentidos.
+let activeField = "from";
+
+const currencyNames = {
+  BRL: "Real brasileiro",
+  USD: "Dólar americano",
+  EUR: "Euro",
+  GBP: "Libra esterlina",
+};
+
 // Obtendo os elementos do formulário.
 const form = document.querySelector("form");
-const amount = document.getElementById("amount");
-const currency = document.getElementById("currency");
+const amountFrom = document.getElementById("amount-from");
+const amountTo = document.getElementById("amount-to");
+const currencyFrom = document.getElementById("currency-from");
+const currencyTo = document.getElementById("currency-to");
 const footer = document.querySelector("main footer");
 const description = document.getElementById("description");
 const result = document.getElementById("result");
@@ -22,8 +32,9 @@ async function loadExchangeRates() {
     const response = await fetch("https://api.exchangerate-api.com/v4/latest/BRL");
     const data = await response.json();
 
-    // Calcula o inverso das taxas para converter moedas para BRL.
+    // Calcula o valor em reais de cada moeda para permitir conversão entre qualquer par.
     exchangeRates = {
+      BRL: 1,
       USD: 1 / data.rates.USD,
       EUR: 1 / data.rates.EUR,
       GBP: 1 / data.rates.GBP,
@@ -32,6 +43,7 @@ async function loadExchangeRates() {
     console.error("Erro ao buscar taxas de câmbio:", error);
     // Fallback para valores padrão caso a API falhe.
     exchangeRates = {
+      BRL: 1,
       USD: 4.87,
       EUR: 5.32,
       GBP: 6.08,
@@ -40,79 +52,121 @@ async function loadExchangeRates() {
 }
 
 // Carrega as taxas de câmbio ao inicializar.
-loadExchangeRates();
-
-// Manipulando o input amount para receber números inteiros e decimais.
-amount.addEventListener("input", () => {
-  // Remove caracteres que não são dígitos, ponto ou vírgula.
-  let value = amount.value.replace(/[^\d.,]/g, "");
-
-  // Converte vírgula em ponto para padronizar o separador decimal.
-  value = value.replace(",", ".");
-
-  // Garante que há apenas um ponto decimal.
-  const parts = value.split(".");
-  if (parts.length > 2) {
-    value = parts[0] + "." + parts.slice(1).join("");
-  }
-
-  amount.value = value;
+loadExchangeRates().then(() => {
+  syncConversion("from");
 });
 
-// Capturando o evento de submit (enviar) do formulário.
-form.onsubmit = (event) => {
+// Manipulando os inputs para receber números inteiros, decimais e vírgula como separador.
+amountFrom.addEventListener("input", () => {
+  activeField = "from";
+  amountFrom.value = normalizeAmount(amountFrom.value);
+  syncConversion("from");
+});
+
+amountTo.addEventListener("input", () => {
+  activeField = "to";
+  amountTo.value = normalizeAmount(amountTo.value);
+  syncConversion("to");
+});
+
+currencyFrom.addEventListener("change", () => syncConversion(activeField));
+currencyTo.addEventListener("change", () => syncConversion(activeField));
+
+// Evita o envio tradicional do formulário, porque a conversão acontece em tempo real.
+form.addEventListener("submit", (event) => {
   event.preventDefault();
+});
 
-  switch (currency.value) {
-    case "USD":
-      convertCurrency(amount.value, exchangeRates.USD, "US$");
-      break;
-    case "EUR":
-      convertCurrency(amount.value, exchangeRates.EUR, "€");
-      break;
-    case "GBP":
-      convertCurrency(amount.value, exchangeRates.GBP, "£");
-      break;
-  }
-};
-
-// Função para converter a moeda.
-function convertCurrency(amount, price, symbol) {
+// Função para converter e sincronizar os dois lados da interface.
+function syncConversion(sourceField) {
   try {
-    // Exibindo a cotação da moeda selecionada.
-    description.textContent = `${symbol} 1 = ${formatCurrencyBRL(price)}`;
+    const sourceAmountInput = sourceField === "from" ? amountFrom : amountTo;
+    const targetAmountInput = sourceField === "from" ? amountTo : amountFrom;
+    const sourceCurrencySelect = sourceField === "from" ? currencyFrom : currencyTo;
+    const targetCurrencySelect = sourceField === "from" ? currencyTo : currencyFrom;
 
-    // Calcula o total.
-    let total = amount * price;
-    console.log(isNaN(total));
+    const sourceValue = parseAmount(sourceAmountInput.value);
 
-    // Verifica se o resultado não é um número.
-    if (isNaN(total)) {
-      return alert("Por favor, digite o valor corretamente para converter.");
+    if (sourceAmountInput.value.trim() === "") {
+      targetAmountInput.value = "";
+      hideResult();
+      return;
     }
 
-    // Formatar o valor total.
-    total = formatCurrencyBRL(total).replace("R$", "");
+    if (sourceValue === null) {
+      hideResult();
+      return;
+    }
 
-    // Exibe o resultado total.
-    result.textContent = `${total} Reais`;
+    const fromCurrency = sourceCurrencySelect.value;
+    const toCurrency = targetCurrencySelect.value;
+    const convertedValue = convertAmount(sourceValue, fromCurrency, toCurrency);
 
-    // Aplica a classe que exibe o footer para mostrar o resultado.
+    targetAmountInput.value = formatInputValue(convertedValue);
+
+    const exchangeRate = convertAmount(1, fromCurrency, toCurrency);
+    description.textContent = `1 ${currencyNames[fromCurrency]} = ${formatCurrency(exchangeRate, toCurrency)}`;
+    result.textContent = `${formatCurrency(sourceValue, fromCurrency)} = ${formatCurrency(convertedValue, toCurrency)}`;
+
     footer.classList.add("show-result");
   } catch (error) {
-    // Remove a classe do footer removendo ele da tela.
-    footer.classList.remove("show-result");
-
     console.log(error.message);
     alert("Não foi possível converter. Tente novamente mais tarde.");
   }
 }
 
-// Formata a moeda em Real Brasileiro.
-function formatCurrencyBRL(value) {
-  // Converte para número para utilizar o toLocaleString para formatar no padrão BRL (R$ 00,00).
-  return Number(value).toLocaleString("pt-BR", {
+// Converte um valor de uma moeda para outra usando o real como base intermediária.
+function convertAmount(value, fromCurrency, toCurrency) {
+  const amountInBRL = value * exchangeRates[fromCurrency];
+  return amountInBRL / exchangeRates[toCurrency];
+}
+
+// Normaliza o valor digitado para aceitar ponto e vírgula como separador decimal.
+function normalizeAmount(value) {
+  let normalizedValue = String(value).replace(/[^\d.,]/g, "");
+  normalizedValue = normalizedValue.replace(",", ".");
+
+  const decimalIndex = normalizedValue.indexOf(".");
+
+  if (decimalIndex !== -1) {
+    const integerPart = normalizedValue.slice(0, decimalIndex);
+    const decimalPart = normalizedValue.slice(decimalIndex + 1).replace(/\./g, "");
+    normalizedValue = `${integerPart}.${decimalPart}`;
+  }
+
+  return normalizedValue;
+}
+
+// Converte a string do input em número.
+function parseAmount(value) {
+  const normalizedValue = normalizeAmount(value);
+  const numericValue = Number(normalizedValue);
+
+  if (normalizedValue === "" || Number.isNaN(numericValue)) {
+    return null;
+  }
+
+  return numericValue;
+}
+
+// Formata o valor exibido dentro do input, sem símbolos de moeda.
+function formatInputValue(value) {
+  if (!Number.isFinite(value)) {
+    return "";
+  }
+
+  return Number(value.toFixed(2)).toString();
+}
+
+// Formata um valor em moeda com símbolo local.
+function formatCurrency(value, currency) {
+  return new Intl.NumberFormat("pt-BR", {
     style: "currency",
-    currency: "BRL",
-  });
+    currency,
+  }).format(value);
+}
+
+// Remove o resultado quando não há um valor válido para exibir.
+function hideResult() {
+  footer.classList.remove("show-result");
 }

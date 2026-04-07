@@ -59,23 +59,44 @@
 
     <main>
       <form>
-        <label for="amount">valor</label>
-        <input type="text" name="amount" id="amount" placeholder="0" required />
+        <div class="converter-row">
+          <div class="field">
+            <label for="amount-from">valor</label>
+            <input type="text" name="amount-from" id="amount-from" placeholder="0" inputmode="decimal" required />
+          </div>
 
-        <label for="currency">moeda</label>
-        <select name="currency" id="currency" required>
-          <option value="" disabled selected hidden>Selecione a moeda</option>
-          <option value="USD">Dólar Americano</option>
-          <option value="EUR">Euro</option>
-          <option value="GBP">Libra Esterlina</option>
-        </select>
+          <div class="field">
+            <label for="currency-from">moeda</label>
+            <select name="currency-from" id="currency-from" required>
+              <option value="BRL">Real brasileiro</option>
+              <option value="USD">Dólar americano</option>
+              <option value="EUR">Euro</option>
+              <option value="GBP">Libra esterlina</option>
+            </select>
+          </div>
+        </div>
 
-        <button type="submit">Converter em reais</button>
+        <div class="converter-row">
+          <div class="field">
+            <label for="amount-to">valor</label>
+            <input type="text" name="amount-to" id="amount-to" placeholder="0" inputmode="decimal" required />
+          </div>
+
+          <div class="field">
+            <label for="currency-to">moeda</label>
+            <select name="currency-to" id="currency-to" required>
+              <option value="BRL">Real brasileiro</option>
+              <option value="USD">Dólar americano</option>
+              <option value="EUR">Euro</option>
+              <option value="GBP">Libra esterlina</option>
+            </select>
+          </div>
+        </div>
       </form>
 
       <footer>
-        <span id="description">US$ 1 = R$ 4,86</span>
-        <h1 id="result">486,00 Reais</h1>
+        <span id="description">R$ 1 = US$ 0,20</span>
+        <h1 id="result">R$ 1,00 = US$ 0,20</h1>
       </footer>
     </main>
   </body>
