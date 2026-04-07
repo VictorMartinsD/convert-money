@@ -42,10 +42,18 @@ async function loadExchangeRates() {
 // Carrega as taxas de câmbio ao inicializar.
 loadExchangeRates();
 
-// Manipulando o input amount para receber somente números.
+// Manipulando o input amount para receber números inteiros e decimais.
 amount.addEventListener("input", () => {
-  const hasCharactersRegex = /\D+/g;
-  amount.value = amount.value.replace(hasCharactersRegex, "");
+  // Remove caracteres que não são dígitos ou ponto.
+  let value = amount.value.replace(/[^\d.]/g, "");
+
+  // Garante que há apenas um ponto decimal.
+  const parts = value.split(".");
+  if (parts.length > 2) {
+    value = parts[0] + "." + parts.slice(1).join("");
+  }
+
+  amount.value = value;
 });
 
 // Capturando o evento de submit (enviar) do formulário.
