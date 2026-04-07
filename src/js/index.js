@@ -44,8 +44,11 @@ loadExchangeRates();
 
 // Manipulando o input amount para receber números inteiros e decimais.
 amount.addEventListener("input", () => {
-  // Remove caracteres que não são dígitos ou ponto.
-  let value = amount.value.replace(/[^\d.]/g, "");
+  // Remove caracteres que não são dígitos, ponto ou vírgula.
+  let value = amount.value.replace(/[^\d.,]/g, "");
+
+  // Converte vírgula em ponto para padronizar o separador decimal.
+  value = value.replace(",", ".");
 
   // Garante que há apenas um ponto decimal.
   const parts = value.split(".");
