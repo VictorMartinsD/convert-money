@@ -9,6 +9,10 @@ let exchangeRates = {};
 // Guarda a última caixa usada para permitir conversão em ambos os sentidos.
 let activeField = "from";
 
+// Guarda as moedas válidas anteriores para restaurar caso o usuário tente repetir a mesma moeda.
+let previousFromCurrency = "BRL";
+let previousToCurrency = "USD";
+
 const currencyNames = {
   BRL: "Real brasileiro",
   USD: "Dólar americano",
@@ -25,6 +29,8 @@ const currencyTo = document.getElementById("currency-to");
 const footer = document.querySelector("main footer");
 const description = document.getElementById("description");
 const result = document.getElementById("result");
+const currencyModal = document.getElementById("currency-modal");
+const currencyModalClose = document.getElementById("currency-modal-close");
 
 // Função para buscar as taxas de câmbio atualizadas da API.
 async function loadExchangeRates() {
@@ -53,6 +59,7 @@ async function loadExchangeRates() {
 
 // Carrega as taxas de câmbio ao inicializar.
 loadExchangeRates().then(() => {
+  amountFrom.value = "1";
   syncConversion("from");
 });
 
@@ -69,8 +76,41 @@ amountTo.addEventListener("input", () => {
   syncConversion("to");
 });
 
-currencyFrom.addEventListener("change", () => syncConversion(activeField));
-currencyTo.addEventListener("change", () => syncConversion(activeField));
+currencyFrom.addEventListener("change", () => {
+  if (currencyFrom.value === currencyTo.value) {
+    currencyFrom.value = previousFromCurrency;
+    showCurrencyModal();
+    return;
+  }
+
+  previousFromCurrency = currencyFrom.value;
+  syncConversion("from");
+});
+
+currencyTo.addEventListener("change", () => {
+  if (currencyTo.value === currencyFrom.value) {
+    currencyTo.value = previousToCurrency;
+    showCurrencyModal();
+    return;
+  }
+
+  previousToCurrency = currencyTo.value;
+  syncConversion("to");
+});
+
+currencyModalClose.addEventListener("click", hideCurrencyModal);
+
+currencyModal.addEventListener("click", (event) => {
+  if (event.target === currencyModal) {
+    hideCurrencyModal();
+  }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") {
+    hideCurrencyModal();
+  }
+});
 
 // Evita o envio tradicional do formulário, porque a conversão acontece em tempo real.
 form.addEventListener("submit", (event) => {
@@ -100,6 +140,20 @@ function syncConversion(sourceField) {
 
     const fromCurrency = sourceCurrencySelect.value;
     const toCurrency = targetCurrencySelect.value;
+
+    if (fromCurrency === toCurrency) {
+      showCurrencyModal();
+      return;
+    }
+
+    if (sourceField === "from") {
+      previousFromCurrency = fromCurrency;
+      previousToCurrency = toCurrency;
+    } else {
+      previousToCurrency = fromCurrency;
+      previousFromCurrency = toCurrency;
+    }
+
     const convertedValue = convertAmount(sourceValue, fromCurrency, toCurrency);
 
     targetAmountInput.value = formatInputValue(convertedValue);
@@ -113,6 +167,18 @@ function syncConversion(sourceField) {
     console.log(error.message);
     alert("Não foi possível converter. Tente novamente mais tarde.");
   }
+}
+
+// Exibe o modal de aviso quando o usuário tenta usar a mesma moeda nas duas caixas.
+function showCurrencyModal() {
+  currencyModal.classList.add("show-modal");
+  currencyModal.setAttribute("aria-hidden", "false");
+}
+
+// Esconde o modal de aviso.
+function hideCurrencyModal() {
+  currencyModal.classList.remove("show-modal");
+  currencyModal.setAttribute("aria-hidden", "true");
 }
 
 // Converte um valor de uma moeda para outra usando o real como base intermediária.

@@ -68,7 +68,7 @@
           <div class="field">
             <label for="currency-from">moeda</label>
             <select name="currency-from" id="currency-from" required>
-              <option value="BRL">Real brasileiro</option>
+              <option value="BRL" selected>Real brasileiro</option>
               <option value="USD">Dólar americano</option>
               <option value="EUR">Euro</option>
               <option value="GBP">Libra esterlina</option>
@@ -86,7 +86,7 @@
             <label for="currency-to">moeda</label>
             <select name="currency-to" id="currency-to" required>
               <option value="BRL">Real brasileiro</option>
-              <option value="USD">Dólar americano</option>
+              <option value="USD" selected>Dólar americano</option>
               <option value="EUR">Euro</option>
               <option value="GBP">Libra esterlina</option>
             </select>
@@ -99,5 +99,21 @@
         <h1 id="result">R$ 1,00 = US$ 0,20</h1>
       </footer>
     </main>
+
+    <div class="modal-overlay" id="currency-modal" aria-hidden="true">
+      <div
+        class="modal-card"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="currency-modal-title"
+        aria-describedby="currency-modal-description">
+        <span class="modal-badge">Atenção</span>
+        <h2 id="currency-modal-title">Moedas iguais não são permitidas</h2>
+        <p id="currency-modal-description">
+          As duas moedas precisam ser diferentes para que a conversão faça sentido. Escolha outra opção para continuar.
+        </p>
+        <button type="button" id="currency-modal-close">Entendi</button>
+      </div>
+    </div>
   </body>
 </html>
