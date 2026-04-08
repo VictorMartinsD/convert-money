@@ -29,6 +29,7 @@ const amountFrom = document.getElementById("amount-from");
 const amountTo = document.getElementById("amount-to");
 const currencyFrom = document.getElementById("currency-from");
 const currencyTo = document.getElementById("currency-to");
+const clearValuesButton = document.getElementById("clear-values");
 const footer = document.querySelector("main footer");
 const description = document.getElementById("description");
 const result = document.getElementById("result");
@@ -106,6 +107,13 @@ currencyTo.addEventListener("change", () => {
 
   previousToCurrency = currencyTo.value;
   syncConversion("to");
+});
+
+clearValuesButton.addEventListener("click", () => {
+  amountFrom.value = "";
+  amountTo.value = "";
+  hideCurrencyModal();
+  hideResult();
 });
 
 currencyModalClose.addEventListener("click", hideCurrencyModal);
