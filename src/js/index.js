@@ -32,6 +32,8 @@ const currencyTo = document.getElementById("currency-to");
 const footer = document.querySelector("main footer");
 const description = document.getElementById("description");
 const result = document.getElementById("result");
+const resultFrom = document.getElementById("result-from");
+const resultTo = document.getElementById("result-to");
 const currencyModal = document.getElementById("currency-modal");
 const currencyModalClose = document.getElementById("currency-modal-close");
 
@@ -168,7 +170,8 @@ function syncConversion(sourceField) {
 
     const exchangeRate = convertAmount(1, fromCurrency, toCurrency);
     description.textContent = `1 ${getCurrencyName(fromCurrency)} = ${formatCurrency(exchangeRate, toCurrency)}`;
-    result.textContent = `${formatCurrency(sourceValue, fromCurrency)} = ${formatCurrency(convertedValue, toCurrency)}`;
+    resultFrom.textContent = formatCurrency(sourceValue, fromCurrency);
+    resultTo.textContent = formatCurrency(convertedValue, toCurrency);
 
     footer.classList.add("show-result");
   } catch (error) {
@@ -293,4 +296,6 @@ function formatCurrency(value, currency) {
 // Remove o resultado quando não há um valor válido para exibir.
 function hideResult() {
   footer.classList.remove("show-result");
+  resultFrom.textContent = "";
+  resultTo.textContent = "";
 }

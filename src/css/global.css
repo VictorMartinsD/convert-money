@@ -83,6 +83,7 @@ form {
 .field {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 label {
@@ -99,6 +100,8 @@ label {
 
 input,
 select {
+  width: 100%;
+  min-width: 0;
   outline: 0;
 
   color: #f1f2f6;
@@ -138,13 +141,13 @@ select:focus {
 
 footer {
   background-color: #1f2151;
+  min-height: 240px;
   padding: 2.5rem;
-  max-height: 196px;
 
   text-align: center;
   display: none;
 
-  overflow-y: scroll;
+  overflow: hidden;
 }
 
 .show-result {
@@ -155,7 +158,8 @@ footer span {
   color: #7d8dec;
   font-size: 1rem;
   font-family: "IBM Plex Mono", monospace;
-  margin-bottom: 0.5rem;
+  display: inline-block;
+  margin-bottom: 1rem;
   line-height: 1.25rem;
 }
 
@@ -163,8 +167,22 @@ footer h1 {
   color: #f1f2f6;
   font-weight: 700;
   font-size: 2rem;
-  line-height: 3rem;
+  line-height: 1.1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
   word-break: break-all;
+}
+
+footer h1 > span {
+  display: block;
+  font: inherit;
+  color: inherit;
+}
+
+footer h1 > span:nth-child(2) {
+  line-height: 1;
 }
 
 .modal-overlay {
@@ -255,5 +273,9 @@ footer h1 {
 
   .converter-row {
     grid-template-columns: 1fr;
+  }
+
+  footer {
+    min-height: 220px;
   }
 }
