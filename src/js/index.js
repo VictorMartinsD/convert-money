@@ -6,6 +6,9 @@
 // Variável para armazenar as taxas de câmbio atualizadas da API.
 let exchangeRates = {};
 
+const DEFAULT_FROM_CURRENCY = "BRL";
+const DEFAULT_TO_CURRENCY = "USD";
+
 // Guarda a última caixa usada para permitir conversão em ambos os sentidos.
 let activeField = "from";
 
@@ -13,12 +16,10 @@ let activeField = "from";
 let previousFromCurrency = "BRL";
 let previousToCurrency = "USD";
 
-const currencyNames = {
-  BRL: "Real brasileiro",
-  USD: "Dólar americano",
-  EUR: "Euro",
-  GBP: "Libra esterlina",
-};
+const currencyNameFormatter =
+  typeof Intl.DisplayNames === "function"
+    ? new Intl.DisplayNames(["pt-BR"], { type: "currency", fallback: "code" })
+    : null;
 
 // Obtendo os elementos do formulário.
 const form = document.querySelector("form");
@@ -39,12 +40,15 @@ async function loadExchangeRates() {
     const data = await response.json();
 
     // Calcula o valor em reais de cada moeda para permitir conversão entre qualquer par.
-    exchangeRates = {
-      BRL: 1,
-      USD: 1 / data.rates.USD,
-      EUR: 1 / data.rates.EUR,
-      GBP: 1 / data.rates.GBP,
-    };
+    exchangeRates = { BRL: 1 };
+
+    for (const [currencyCode, rate] of Object.entries(data.rates ?? {})) {
+      if (typeof rate !== "number" || !Number.isFinite(rate) || rate <= 0) {
+        continue;
+      }
+
+      exchangeRates[currencyCode] = 1 / rate;
+    }
   } catch (error) {
     console.error("Erro ao buscar taxas de câmbio:", error);
     // Fallback para valores padrão caso a API falhe.
@@ -59,6 +63,8 @@ async function loadExchangeRates() {
 
 // Carrega as taxas de câmbio ao inicializar.
 loadExchangeRates().then(() => {
+  populateCurrencySelects();
+  setDefaultCurrencies();
   amountFrom.value = "1";
   syncConversion("from");
 });
@@ -159,7 +165,7 @@ function syncConversion(sourceField) {
     targetAmountInput.value = formatInputValue(convertedValue);
 
     const exchangeRate = convertAmount(1, fromCurrency, toCurrency);
-    description.textContent = `1 ${currencyNames[fromCurrency]} = ${formatCurrency(exchangeRate, toCurrency)}`;
+    description.textContent = `1 ${getCurrencyName(fromCurrency)} = ${formatCurrency(exchangeRate, toCurrency)}`;
     result.textContent = `${formatCurrency(sourceValue, fromCurrency)} = ${formatCurrency(convertedValue, toCurrency)}`;
 
     footer.classList.add("show-result");
@@ -179,6 +185,49 @@ function showCurrencyModal() {
 function hideCurrencyModal() {
   currencyModal.classList.remove("show-modal");
   currencyModal.setAttribute("aria-hidden", "true");
+}
+
+// Preenche os seletores com todas as moedas disponíveis no retorno da API.
+function populateCurrencySelects() {
+  const availableCurrencies = Object.keys(exchangeRates).sort((first, second) => first.localeCompare(second));
+
+  currencyFrom.innerHTML = "";
+  currencyTo.innerHTML = "";
+
+  for (const currencyCode of availableCurrencies) {
+    const optionFrom = document.createElement("option");
+    optionFrom.value = currencyCode;
+    optionFrom.textContent = `${getCurrencyName(currencyCode)} (${currencyCode})`;
+
+    const optionTo = optionFrom.cloneNode(true);
+
+    currencyFrom.append(optionFrom);
+    currencyTo.append(optionTo);
+  }
+}
+
+// Define os valores padrão de moeda ao carregar a aplicação.
+function setDefaultCurrencies() {
+  const availableCurrencies = Object.keys(exchangeRates);
+
+  currencyFrom.value = availableCurrencies.includes(DEFAULT_FROM_CURRENCY)
+    ? DEFAULT_FROM_CURRENCY
+    : availableCurrencies[0];
+
+  if (availableCurrencies.includes(DEFAULT_TO_CURRENCY) && DEFAULT_TO_CURRENCY !== currencyFrom.value) {
+    currencyTo.value = DEFAULT_TO_CURRENCY;
+  } else {
+    currencyTo.value =
+      availableCurrencies.find((currencyCode) => currencyCode !== currencyFrom.value) ?? currencyFrom.value;
+  }
+
+  previousFromCurrency = currencyFrom.value;
+  previousToCurrency = currencyTo.value;
+}
+
+// Retorna o nome da moeda em pt-BR com fallback para o código.
+function getCurrencyName(currencyCode) {
+  return currencyNameFormatter?.of(currencyCode) ?? currencyCode;
 }
 
 // Converte um valor de uma moeda para outra usando o real como base intermediária.
