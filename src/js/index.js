@@ -8,6 +8,8 @@ let exchangeRates = {};
 
 const DEFAULT_FROM_CURRENCY = "BRL";
 const DEFAULT_TO_CURRENCY = "USD";
+const MAX_INTEGER_DIGITS = 24;
+const MAX_DECIMAL_DIGITS = 8;
 
 // Guarda a última caixa usada para permitir conversão em ambos os sentidos.
 let activeField = "from";
@@ -189,7 +191,9 @@ function hideCurrencyModal() {
 
 // Preenche os seletores com todas as moedas disponíveis no retorno da API.
 function populateCurrencySelects() {
-  const availableCurrencies = Object.keys(exchangeRates).sort((first, second) => first.localeCompare(second));
+  const availableCurrencies = Object.keys(exchangeRates).sort((first, second) =>
+    getCurrencyName(first).localeCompare(getCurrencyName(second), "pt-BR", { sensitivity: "base" }),
+  );
 
   currencyFrom.innerHTML = "";
   currencyTo.innerHTML = "";
@@ -239,14 +243,19 @@ function convertAmount(value, fromCurrency, toCurrency) {
 // Normaliza o valor digitado para aceitar ponto e vírgula como separador decimal.
 function normalizeAmount(value) {
   let normalizedValue = String(value).replace(/[^\d.,]/g, "");
-  normalizedValue = normalizedValue.replace(",", ".");
+  normalizedValue = normalizedValue.replaceAll(",", ".");
 
   const decimalIndex = normalizedValue.indexOf(".");
 
   if (decimalIndex !== -1) {
     const integerPart = normalizedValue.slice(0, decimalIndex);
     const decimalPart = normalizedValue.slice(decimalIndex + 1).replace(/\./g, "");
-    normalizedValue = `${integerPart}.${decimalPart}`;
+    const limitedIntegerPart = integerPart.slice(0, MAX_INTEGER_DIGITS);
+    const limitedDecimalPart = decimalPart.slice(0, MAX_DECIMAL_DIGITS);
+
+    normalizedValue = `${limitedIntegerPart}.${limitedDecimalPart}`;
+  } else {
+    normalizedValue = normalizedValue.slice(0, MAX_INTEGER_DIGITS);
   }
 
   return normalizedValue;
