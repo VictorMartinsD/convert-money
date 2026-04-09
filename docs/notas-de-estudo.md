@@ -16,11 +16,17 @@ Principal aprendizado técnico:
 
 - Estruturar uma lógica de conversão entre qualquer par de moedas usando BRL como base intermediária e manter consistência de UI em eventos concorrentes (input, change, limpar, validações).
 
+Guia rápido de arquitetura (resumo para code review):
+
+- Mapa de pastas: [README - Estrutura do Projeto](../README.md#project-structure-pt)
+- Fluxo de dados: [README - Fluxo de Dados da Conversão](../README.md#conversion-flow-pt)
+
 ## Guia de Implementação - Passo a Passo Técnico
 
 1. Inicialização da base front-end
 
-- Estrutura em HTML, CSS e JavaScript vanilla, com entrada principal em `src/js/index.js` e estilos em `src/css/global.css`.
+- Estrutura em HTML, CSS e JavaScript vanilla, com bootstrap de entrada em `src/js/index.js`.
+- Orquestração principal em `src/js/app/bootstrap.js`, regras puras em `src/js/core/conversion.js`, integração externa em `src/js/services/exchange-rate-api.js` e camada de UI em `src/js/ui/dom-handlers.js`.
 - Uso de Vite para ambiente de desenvolvimento e build.
 
 2. Estrutura da interface de conversão
@@ -38,7 +44,7 @@ Principal aprendizado técnico:
 
 - Listeners de `input` em ambos os campos de valor.
 - Controle de origem de edição com `activeField` para recalcular o campo oposto sem submit.
-- Função `convertAmount` convertendo de moeda de origem para BRL e depois para moeda de destino.
+- Funções puras de `src/js/core/conversion.js` convertendo origem -> BRL -> destino e formatando saída.
 
 5. Validação e normalização de entrada numérica
 
@@ -65,6 +71,12 @@ Principal aprendizado técnico:
 - Footer configurado para exibir resultado em 3 linhas: origem, "=", destino.
 - Ajustes para evitar quebra de layout em telas menores e remover barra de rolagem desnecessária no footer.
 
+9. Qualidade de código e automação
+
+- Lint com ESLint (flat config) integrado aos scripts de projeto.
+- Testes unitários com Vitest para normalização, parse e conversão (`src/js/core/conversion.test.js`).
+- CI com GitHub Actions executando `npm ci`, `lint`, `test` e `build` em push/PR.
+
 ## Conceitos e Tecnologias Aplicadas
 
 - JavaScript modular (ES Modules).
@@ -74,6 +86,9 @@ Principal aprendizado técnico:
 - Tratamento de erro com fallback de dados.
 - Internacionalização com `Intl.NumberFormat` e `Intl.DisplayNames`.
 - CSS responsivo com media query e grid.
+- ESLint (flat config) para qualidade estática.
+- Vitest para cobertura de funções puras de domínio.
+- GitHub Actions para validação automática de qualidade.
 
 ## Decisões Técnicas Importantes
 
@@ -125,10 +140,13 @@ Principal aprendizado técnico:
 ## Boas Práticas Aplicadas
 
 - Separação entre lógica de conversão, normalização e formatação.
+- Separação explícita por camadas (`core`, `services`, `ui`, `app`).
 - Nomes de funções e variáveis semânticos para facilitar leitura.
 - Fluxo defensivo com `try/catch` e fallback de dados.
 - Atualização de UI sincronizada com estado de entrada válido.
 - Regras de negócio refletidas na interface (modal, restauração de valor anterior).
+- Testes unitários para reduzir regressão no núcleo de cálculo.
+- Pipeline de CI para validar entrega automaticamente.
 
 ## Aprendizados Técnicos
 
@@ -139,7 +157,6 @@ Principal aprendizado técnico:
 
 ## Próximos Passos (Opcional)
 
-- Cobrir funções críticas com testes unitários (normalização, parse e conversão).
 - Padronizar fallback de moedas para mais códigos além de USD/EUR/GBP.
 - Adicionar cache de taxas com controle de expiração para reduzir chamadas repetidas.
 - Melhorar acessibilidade do modal (foco inicial e trap de foco durante abertura).
@@ -168,11 +185,17 @@ Main technical learning:
 
 - Designing pair-agnostic conversion logic using BRL as an intermediate base while keeping UI state consistent across concurrent events (input, change, clear, validations).
 
+Quick architecture guide (review-friendly):
+
+- Folder map: [README - Project Structure](../README.md#project-structure-en)
+- Data flow: [README - Conversion Data Flow](../README.md#conversion-flow-en)
+
 ## Implementation Guide - Technical Step by Step
 
 1. Front-end foundation setup
 
-- HTML, CSS, and vanilla JavaScript structure, with main logic in `src/js/index.js` and styles in `src/css/global.css`.
+- HTML, CSS, and vanilla JavaScript structure, with bootstrap entrypoint in `src/js/index.js`.
+- Main orchestration in `src/js/app/bootstrap.js`, pure rules in `src/js/core/conversion.js`, external integration in `src/js/services/exchange-rate-api.js`, and UI layer in `src/js/ui/dom-handlers.js`.
 - Vite used for dev server and build pipeline.
 
 2. Conversion UI structure
@@ -190,7 +213,7 @@ Main technical learning:
 
 - `input` listeners on both amount fields.
 - Source-edit tracking via `activeField` to recalculate the opposite field without submit.
-- `convertAmount` converts source currency -> BRL -> target currency.
+- Pure functions in `src/js/core/conversion.js` convert source currency -> BRL -> target currency and format output.
 
 5. Numeric input validation and normalization
 
@@ -217,6 +240,12 @@ Main technical learning:
 - Footer result displayed in three lines: source, "=", target.
 - Mobile adjustments to avoid layout breakage and remove unnecessary footer scrollbar.
 
+9. Code quality and automation
+
+- ESLint (flat config) integrated into project scripts.
+- Vitest unit tests for normalization, parsing, and conversion (`src/js/core/conversion.test.js`).
+- GitHub Actions CI running `npm ci`, `lint`, `test`, and `build` on push/PR.
+
 ## Applied Concepts and Technologies
 
 - Modular JavaScript (ES Modules).
@@ -226,6 +255,9 @@ Main technical learning:
 - Error handling with runtime fallback data.
 - Internationalization through `Intl.NumberFormat` and `Intl.DisplayNames`.
 - Responsive CSS with media queries and grid layout.
+- ESLint (flat config) for static quality checks.
+- Vitest for pure-domain unit test coverage.
+- GitHub Actions for automated quality validation.
 
 ## Important Technical Decisions
 
@@ -277,10 +309,13 @@ Main technical learning:
 ## Applied Good Practices
 
 - Clear separation between conversion logic, normalization, and formatting.
+- Explicit layering by concern (`core`, `services`, `ui`, `app`).
 - Semantic naming for better readability and maintenance.
 - Defensive flow with `try/catch` and fallback data.
 - UI updates tied to validated state.
 - Business-rule enforcement directly reflected in interaction design (modal + restore).
+- Unit tests to reduce regression risk in conversion rules.
+- CI pipeline to keep delivery quality consistent.
 
 ## Technical Learnings
 
@@ -291,7 +326,6 @@ Main technical learning:
 
 ## Next Steps (Optional)
 
-- Add unit tests for normalization, parsing, and conversion functions.
 - Expand fallback coverage beyond USD/EUR/GBP.
 - Add rate caching with expiration to reduce repeated API calls.
 - Improve modal accessibility (initial focus and focus trap while open).

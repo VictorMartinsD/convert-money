@@ -20,7 +20,9 @@
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | [Sobre o Projeto](#-sobre-o-projeto)                                     | [About the Project](#-about-the-project)                                       |
 | [Funcionalidades](#-funcionalidades)                                     | [Features](#-features)                                                         |
+| [Estrutura do Projeto](#project-structure-pt)                            | [Project Structure](#project-structure-en)                                     |
 | [Arquitetura e Decisões Técnicas](#-arquitetura-e-decisões-técnicas)     | [Architecture and Technical Decisions](#-architecture-and-technical-decisions) |
+| [Fluxo de Dados da Conversão](#conversion-flow-pt)                       | [Conversion Data Flow](#conversion-flow-en)                                    |
 | [Tecnologias e Ferramentas](#-tecnologias-e-ferramentas-análise-técnica) | [Technologies and Tools](#-technologies-and-tools-technical-analysis)          |
 | [Como rodar o projeto localmente](#-como-rodar-o-projeto-localmente)     | [How to run locally](#-how-to-run-locally)                                     |
 | [Aprendizados](#-aprendizados)                                           | [Learnings](#-learnings)                                                       |
@@ -68,25 +70,68 @@ Abordagem utilizada:
 - Resultado com taxa de referência e conversão formatada.
 - Layout responsivo com ajustes para telas pequenas.
 
+<a id="project-structure-pt"></a>
+
+## 🗂️ Estrutura do Projeto
+
+```text
+convert-money/
+├── index.html                     # Entry point HTML (SEO/social meta + script module)
+├── draft.html                     # Rascunho/apoio de marcação
+├── package.json                   # Scripts npm e metadados do projeto
+├── package-lock.json              # Lockfile para determinismo de dependências
+├── eslint.config.js               # Configuração ESLint (flat config)
+├── .prettierrc                    # Regras de formatação Prettier
+├── .prettierignore                # Arquivos ignorados pelo Prettier
+├── .gitignore                     # Regras de arquivos ignorados no git
+├── LICENSE                        # Licença MIT
+├── README.md                      # Guia rápido para recrutadores (PT/EN)
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # CI: npm ci, lint, test e build
+│
+├── .husky/
+│   └── pre-commit                 # Hook para lint-staged
+│
+├── src/
+│   ├── css/
+│   │   ├── index.css              # Arquivo agregador de estilos
+│   │   ├── reset.css              # Reset base de estilos
+│   │   └── global.css             # Layout, componentes e responsividade
+│   │
+│   └── js/
+│       ├── index.js               # Bootstrap mínimo da aplicação
+│       ├── app/
+│       │   └── bootstrap.js       # Orquestração de estado, eventos e ciclo da UI
+│       ├── core/
+│       │   ├── conversion.js      # Regras puras (normalizar, parsear, converter, formatar)
+│       │   └── conversion.test.js # Testes unitários do núcleo de conversão
+│       ├── services/
+│       │   └── exchange-rate-api.js # Camada de acesso à API de câmbio + fallback
+│       └── ui/
+│           └── dom-handlers.js    # Seleção/manipulação de elementos e renderização da interface
+│
+├── docs/
+│   └── notas-de-estudo.md         # Aprofundamento técnico e histórico de implementação
+│
+├── assets/
+│   └── img/                       # Logo, background, favicon e preview
+│
+├── dist/                          # Build de produção (gerado)
+└── node_modules/                  # Dependências npm (não versionado)
+```
+
 ## 🏗️ Arquitetura e Decisões Técnicas
-
-Estrutura real do projeto:
-
-- index.html: markup principal, meta tags de SEO/Open Graph/Twitter e carregamento inicial.
-- src/css/reset.css: reset base de estilos globais.
-- src/css/global.css: layout, campos, modal, botão de limpar e responsividade.
-- src/css/index.css: agregador de estilos via import.
-- src/js/index.js: fluxo principal de estado, eventos de UI, conversão e integração API.
-- src/js/utils.js: utilitários genéricos exportados (não utilizados no fluxo principal atual).
-- assets/img: logo, background, favicon, ícones e preview.
-- docs/notas-de-estudo.md: documentação técnica detalhada do projeto.
-- .husky/pre-commit: hook de pre-commit com lint-staged.
 
 Responsabilidades e separação:
 
-- Interface e estado de conversão centralizados em src/js/index.js.
-- Camada de estilos separada por responsabilidade (reset, global e arquivo de entrada de CSS).
-- Integração externa acoplada ao bootstrap da aplicação (carregamento inicial das taxas).
+- src/js/app/bootstrap.js: coordena ciclo da aplicação, estado local, listeners e sincronização entre campos.
+- src/js/core/conversion.js: mantém regras puras e reutilizáveis (normalização, parse, conversão e formatação).
+- src/js/services/exchange-rate-api.js: encapsula integração externa e fallback de taxas.
+- src/js/ui/dom-handlers.js: concentra leitura/escrita de DOM e renderização de resultado/modal.
+- src/js/index.js: ponto de entrada mínimo para iniciar o bootstrap.
+- src/css/\*: separado em reset, estilos globais e arquivo agregador.
 
 Decisões técnicas relevantes:
 
@@ -98,16 +143,31 @@ Decisões técnicas relevantes:
 
 Práticas de engenharia adotadas:
 
+- ESLint (flat config) para padronização e prevenção de problemas estáticos.
 - Prettier para padronização de formato.
+- Vitest para testes unitários do núcleo de conversão.
+- GitHub Actions para validar lint, test e build em push/PR.
 - Husky + lint-staged para validação no pre-commit.
 - Convenção de scripts para dev/build/preview/check.
 
 Observações sobre componentes/serviços/hooks/testes:
 
 - Componentes: não há arquitetura por componentes (projeto sem framework).
-- Serviços: não há camada de serviço separada em arquivo dedicado.
+- Serviços: camada dedicada em src/js/services/exchange-rate-api.js.
 - Hooks: não se aplica (sem React/Vue/Solid).
-- Testes automatizados: não existem arquivos de teste no estado atual.
+- Testes automatizados: cobertura unitária em src/js/core/conversion.test.js.
+
+<a id="conversion-flow-pt"></a>
+
+## 🔄 Fluxo de Dados da Conversão
+
+1. src/js/index.js inicializa a aplicação chamando bootstrapApp.
+2. src/js/app/bootstrap.js carrega taxas via loadExchangeRates.
+3. src/js/ui/dom-handlers.js popula selects e captura elementos da interface.
+4. Eventos input/change disparam syncConversion no bootstrap.
+5. src/js/core/conversion.js normaliza, parseia e converte valores.
+6. src/js/ui/dom-handlers.js renderiza descrição/totais e controla o modal.
+7. Em falha de API, src/js/services/exchange-rate-api.js retorna fallback local para manter o fluxo funcional.
 
 ## 🛠️ Tecnologias e Ferramentas (Análise Técnica)
 
@@ -277,25 +337,68 @@ Approach:
 - Formatted result output with reference exchange rate.
 - Responsive layout for smaller screens.
 
+<a id="project-structure-en"></a>
+
+## 🗂️ Project Structure
+
+```text
+convert-money/
+├── index.html                     # HTML entry point (SEO/social meta + module script)
+├── draft.html                     # Markup draft/support file
+├── package.json                   # npm scripts and project metadata
+├── package-lock.json              # Dependency lockfile for deterministic installs
+├── eslint.config.js               # ESLint configuration (flat config)
+├── .prettierrc                    # Prettier formatting rules
+├── .prettierignore                # Files ignored by Prettier
+├── .gitignore                     # Git ignore rules
+├── LICENSE                        # MIT license
+├── README.md                      # Recruiter-focused quick guide (PT/EN)
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml                 # CI: npm ci, lint, test, build
+│
+├── .husky/
+│   └── pre-commit                 # lint-staged pre-commit hook
+│
+├── src/
+│   ├── css/
+│   │   ├── index.css              # Stylesheet aggregator
+│   │   ├── reset.css              # Baseline reset styles
+│   │   └── global.css             # Layout, components, responsiveness
+│   │
+│   └── js/
+│       ├── index.js               # Minimal app bootstrap entrypoint
+│       ├── app/
+│       │   └── bootstrap.js       # State orchestration, events, UI lifecycle
+│       ├── core/
+│       │   ├── conversion.js      # Pure rules (normalize, parse, convert, format)
+│       │   └── conversion.test.js # Unit tests for conversion core
+│       ├── services/
+│       │   └── exchange-rate-api.js # Exchange API integration + fallback
+│       └── ui/
+│           └── dom-handlers.js    # DOM selection/manipulation and UI rendering
+│
+├── docs/
+│   └── notas-de-estudo.md         # In-depth technical notes and implementation log
+│
+├── assets/
+│   └── img/                       # Logo, background, favicon, preview
+│
+├── dist/                          # Production build output (generated)
+└── node_modules/                  # npm dependencies (not versioned)
+```
+
 ## 🏗️ Architecture and Technical Decisions
-
-Real project structure:
-
-- index.html: main markup, SEO/OpenGraph/Twitter metadata, bootstrap scripts.
-- src/css/reset.css: global base reset.
-- src/css/global.css: layout, inputs, modal, clear button, responsive rules.
-- src/css/index.css: stylesheet entrypoint via imports.
-- src/js/index.js: app state flow, DOM events, conversion logic, API integration.
-- src/js/utils.js: generic exported helpers (not used in current runtime flow).
-- assets/img: logo, background, icons, favicon, preview.
-- docs/notas-de-estudo.md: in-depth technical study notes.
-- .husky/pre-commit: pre-commit hook running lint-staged.
 
 Responsibilities and separation:
 
-- UI orchestration and conversion state are centralized in src/js/index.js.
-- Style layer is split by concern (reset, global, CSS entrypoint).
-- External API integration is coupled to app startup.
+- src/js/app/bootstrap.js orchestrates app lifecycle, local state, listeners, and field synchronization.
+- src/js/core/conversion.js isolates pure reusable rules (normalization, parsing, conversion, formatting).
+- src/js/services/exchange-rate-api.js encapsulates external integration and fallback rates.
+- src/js/ui/dom-handlers.js centralizes DOM reads/writes and modal/result rendering.
+- src/js/index.js remains a thin entrypoint that only starts app bootstrap.
+- src/css/\* remains split by concern: reset, global styles, and import aggregator.
 
 Relevant technical decisions:
 
@@ -307,16 +410,31 @@ Relevant technical decisions:
 
 Engineering practices:
 
+- ESLint (flat config) for static quality checks.
 - Prettier for formatting consistency.
+- Vitest unit tests for the conversion core.
+- GitHub Actions CI for lint, test, and build on push/PR.
 - Husky + lint-staged in pre-commit pipeline.
 - Standard script conventions for dev/build/preview/check workflows.
 
 Notes on components/services/hooks/tests:
 
 - Components: no component-based framework architecture.
-- Services: no dedicated service layer file.
+- Services: dedicated service layer in src/js/services/exchange-rate-api.js.
 - Hooks: not applicable (no React/Vue/Solid).
-- Automated tests: no test files currently present.
+- Automated tests: unit coverage in src/js/core/conversion.test.js.
+
+<a id="conversion-flow-en"></a>
+
+## 🔄 Conversion Data Flow
+
+1. src/js/index.js starts the app by calling bootstrapApp.
+2. src/js/app/bootstrap.js loads rates through loadExchangeRates.
+3. src/js/ui/dom-handlers.js provides DOM references and populates selects.
+4. input/change events trigger syncConversion in bootstrap.
+5. src/js/core/conversion.js normalizes, parses, and converts values.
+6. src/js/ui/dom-handlers.js renders description/results and controls the modal.
+7. On API failure, src/js/services/exchange-rate-api.js returns local fallback rates to keep behavior stable.
 
 ## 🛠️ Technologies and Tools (Technical Analysis)
 
