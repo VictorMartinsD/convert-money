@@ -9,10 +9,7 @@
   font-size: 16px;
 }
 
-/* ---------------------------------------------------------
-   PREVENÇÃO DE FOUC (Flash of Unstyled Content)
-   Garante que o site só apareça após o processamento do Tailwind
-   --------------------------------------------------------- */
+/* Evita FOUC: o body só aparece quando a classe "ready" é aplicada no documentElement. */
 body {
   opacity: 0;
 }

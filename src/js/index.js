@@ -3,7 +3,6 @@
   DESCRIÇÃO: Script principal para funcionalidades do site.
 */
 
-// Variável para armazenar as taxas de câmbio atualizadas da API.
 let exchangeRates = {};
 
 const DEFAULT_FROM_CURRENCY = "BRL";
@@ -11,19 +10,19 @@ const DEFAULT_TO_CURRENCY = "USD";
 const MAX_INTEGER_DIGITS = 24;
 const MAX_DECIMAL_DIGITS = 8;
 
-// Guarda a última caixa usada para permitir conversão em ambos os sentidos.
+// Indica qual campo o usuário editou por último (conversão bidirecional sem conflito de estado).
 let activeField = "from";
 
-// Guarda as moedas válidas anteriores para restaurar caso o usuário tente repetir a mesma moeda.
+// Mantém a última seleção válida para rollback quando o usuário tenta repetir a mesma moeda.
 let previousFromCurrency = "BRL";
 let previousToCurrency = "USD";
 
+// Fallback para navegadores sem Intl.DisplayNames: exibimos o código ISO da moeda.
 const currencyNameFormatter =
   typeof Intl.DisplayNames === "function"
     ? new Intl.DisplayNames(["pt-BR"], { type: "currency", fallback: "code" })
     : null;
 
-// Obtendo os elementos do formulário.
 const form = document.querySelector("form");
 const amountFrom = document.getElementById("amount-from");
 const amountTo = document.getElementById("amount-to");
@@ -38,13 +37,13 @@ const resultTo = document.getElementById("result-to");
 const currencyModal = document.getElementById("currency-modal");
 const currencyModalClose = document.getElementById("currency-modal-close");
 
-// Função para buscar as taxas de câmbio atualizadas da API.
 async function loadExchangeRates() {
   try {
     const response = await fetch("https://api.exchangerate-api.com/v4/latest/BRL");
     const data = await response.json();
 
-    // Calcula o valor em reais de cada moeda para permitir conversão entre qualquer par.
+    // A API responde com base em BRL; armazenamos o valor de 1 unidade da moeda em BRL.
+    // Isso simplifica a conversão entre quaisquer pares usando BRL como ponte.
     exchangeRates = { BRL: 1 };
 
     for (const [currencyCode, rate] of Object.entries(data.rates ?? {})) {
@@ -56,7 +55,7 @@ async function loadExchangeRates() {
     }
   } catch (error) {
     console.error("Erro ao buscar taxas de câmbio:", error);
-    // Fallback para valores padrão caso a API falhe.
+    // Fallback mantém a aplicação operacional mesmo sem conectividade/API.
     exchangeRates = {
       BRL: 1,
       USD: 4.87,
@@ -66,7 +65,6 @@ async function loadExchangeRates() {
   }
 }
 
-// Carrega as taxas de câmbio ao inicializar.
 loadExchangeRates().then(() => {
   populateCurrencySelects();
   setDefaultCurrencies();
@@ -74,7 +72,7 @@ loadExchangeRates().then(() => {
   syncConversion("from");
 });
 
-// Manipulando os inputs para receber números inteiros, decimais e vírgula como separador.
+// Usamos "input" para atualizar em tempo real durante a digitação.
 amountFrom.addEventListener("input", () => {
   activeField = "from";
   amountFrom.value = normalizeAmount(amountFrom.value);
@@ -89,6 +87,7 @@ amountTo.addEventListener("input", () => {
 
 currencyFrom.addEventListener("change", () => {
   if (currencyFrom.value === currencyTo.value) {
+    // Restaura o valor anterior para evitar estado inválido (moedas iguais em ambos os lados).
     currencyFrom.value = previousFromCurrency;
     showCurrencyModal();
     return;
@@ -100,6 +99,7 @@ currencyFrom.addEventListener("change", () => {
 
 currencyTo.addEventListener("change", () => {
   if (currencyTo.value === currencyFrom.value) {
+    // Restaura o valor anterior para evitar estado inválido (moedas iguais em ambos os lados).
     currencyTo.value = previousToCurrency;
     showCurrencyModal();
     return;
@@ -130,12 +130,11 @@ document.addEventListener("keydown", (event) => {
   }
 });
 
-// Evita o envio tradicional do formulário, porque a conversão acontece em tempo real.
 form.addEventListener("submit", (event) => {
   event.preventDefault();
 });
 
-// Função para converter e sincronizar os dois lados da interface.
+// Centraliza a sincronização entre origem e destino, respeitando o lado que disparou a edição.
 function syncConversion(sourceField) {
   try {
     const sourceAmountInput = sourceField === "from" ? amountFrom : amountTo;
@@ -146,6 +145,7 @@ function syncConversion(sourceField) {
     const sourceValue = parseAmount(sourceAmountInput.value);
 
     if (sourceAmountInput.value.trim() === "") {
+      // Mantém a UI limpa quando o usuário apaga o campo de origem.
       targetAmountInput.value = "";
       hideResult();
       return;
@@ -164,6 +164,7 @@ function syncConversion(sourceField) {
       return;
     }
 
+    // Atualiza o histórico de seleção com base no lado ativo para rollback consistente.
     if (sourceField === "from") {
       previousFromCurrency = fromCurrency;
       previousToCurrency = toCurrency;
@@ -188,19 +189,17 @@ function syncConversion(sourceField) {
   }
 }
 
-// Exibe o modal de aviso quando o usuário tenta usar a mesma moeda nas duas caixas.
 function showCurrencyModal() {
   currencyModal.classList.add("show-modal");
   currencyModal.setAttribute("aria-hidden", "false");
 }
 
-// Esconde o modal de aviso.
 function hideCurrencyModal() {
   currencyModal.classList.remove("show-modal");
   currencyModal.setAttribute("aria-hidden", "true");
 }
 
-// Preenche os seletores com todas as moedas disponíveis no retorno da API.
+// Ordena por nome localizado para facilitar busca visual no select.
 function populateCurrencySelects() {
   const availableCurrencies = Object.keys(exchangeRates).sort((first, second) =>
     getCurrencyName(first).localeCompare(getCurrencyName(second), "pt-BR", { sensitivity: "base" }),
@@ -221,7 +220,7 @@ function populateCurrencySelects() {
   }
 }
 
-// Define os valores padrão de moeda ao carregar a aplicação.
+// Garante defaults e evita inicialização com moedas iguais.
 function setDefaultCurrencies() {
   const availableCurrencies = Object.keys(exchangeRates);
 
@@ -240,18 +239,17 @@ function setDefaultCurrencies() {
   previousToCurrency = currencyTo.value;
 }
 
-// Retorna o nome da moeda em pt-BR com fallback para o código.
 function getCurrencyName(currencyCode) {
   return currencyNameFormatter?.of(currencyCode) ?? currencyCode;
 }
 
-// Converte um valor de uma moeda para outra usando o real como base intermediária.
+// Conversão cruzada via BRL evita requisições extras para cada par de moedas.
 function convertAmount(value, fromCurrency, toCurrency) {
   const amountInBRL = value * exchangeRates[fromCurrency];
   return amountInBRL / exchangeRates[toCurrency];
 }
 
-// Normaliza o valor digitado para aceitar ponto e vírgula como separador decimal.
+// Regex permite apenas dígitos e separadores decimais (ponto/vírgula).
 function normalizeAmount(value) {
   let normalizedValue = String(value).replace(/[^\d.,]/g, "");
   normalizedValue = normalizedValue.replaceAll(",", ".");
@@ -264,6 +262,7 @@ function normalizeAmount(value) {
     const limitedIntegerPart = integerPart.slice(0, MAX_INTEGER_DIGITS);
     const limitedDecimalPart = decimalPart.slice(0, MAX_DECIMAL_DIGITS);
 
+    // Mantém somente o primeiro separador decimal e limita precisão/tamanho para evitar overflow de input.
     normalizedValue = `${limitedIntegerPart}.${limitedDecimalPart}`;
   } else {
     normalizedValue = normalizedValue.slice(0, MAX_INTEGER_DIGITS);
@@ -272,7 +271,6 @@ function normalizeAmount(value) {
   return normalizedValue;
 }
 
-// Converte a string do input em número.
 function parseAmount(value) {
   const normalizedValue = normalizeAmount(value);
   const numericValue = Number(normalizedValue);
@@ -284,7 +282,7 @@ function parseAmount(value) {
   return numericValue;
 }
 
-// Formata o valor exibido dentro do input, sem símbolos de moeda.
+// toFixed padroniza a conta; Number remove zeros finais desnecessários no input.
 function formatInputValue(value) {
   if (!Number.isFinite(value)) {
     return "";
@@ -293,7 +291,6 @@ function formatInputValue(value) {
   return Number(value.toFixed(2)).toString();
 }
 
-// Formata um valor em moeda com símbolo local.
 function formatCurrency(value, currency) {
   return new Intl.NumberFormat("pt-BR", {
     style: "currency",
@@ -301,7 +298,6 @@ function formatCurrency(value, currency) {
   }).format(value);
 }
 
-// Remove o resultado quando não há um valor válido para exibir.
 function hideResult() {
   footer.classList.remove("show-result");
   resultFrom.textContent = "";
