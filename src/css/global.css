@@ -60,6 +60,32 @@ main {
   flex-shrink: 0;
 }
 
+.signature-credit {
+  margin-top: 20px;
+  padding-inline: 1rem;
+  text-align: center;
+  color: #b2b8de;
+  font-family: "IBM Plex Mono", monospace;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.signature-credit a {
+  color: #d7deff;
+  text-decoration: underline;
+  text-decoration-color: rgba(215, 222, 255, 0.55);
+  text-underline-offset: 0.18rem;
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.signature-credit a:hover,
+.signature-credit a:focus {
+  color: #f1f2f6;
+  text-decoration-color: rgba(241, 242, 246, 0.9);
+}
+
 form {
   background-color: #141534;
 
@@ -300,6 +326,11 @@ footer h1 > span:nth-child(2) {
 
 @media (max-width: 560px) {
   main {
+    width: min(100%, 24rem);
+    margin-inline: 1rem;
+  }
+
+  .signature-credit {
     width: min(100%, 24rem);
     margin-inline: 1rem;
   }
