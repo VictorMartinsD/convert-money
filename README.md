@@ -19,12 +19,14 @@
 | Português                                                                | English                                                                        |
 | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------ |
 | [Sobre o Projeto](#-sobre-o-projeto)                                     | [About the Project](#-about-the-project)                                       |
+| [Casos de Uso](#-casos-de-uso)                                           | [Use Cases](#-use-cases)                                                       |
 | [Funcionalidades](#-funcionalidades)                                     | [Features](#-features)                                                         |
 | [Estrutura do Projeto](#project-structure-pt)                            | [Project Structure](#project-structure-en)                                     |
 | [Arquitetura e Decisões Técnicas](#-arquitetura-e-decisões-técnicas)     | [Architecture and Technical Decisions](#-architecture-and-technical-decisions) |
 | [Fluxo de Dados da Conversão](#conversion-flow-pt)                       | [Conversion Data Flow](#conversion-flow-en)                                    |
 | [Tecnologias e Ferramentas](#-tecnologias-e-ferramentas-análise-técnica) | [Technologies and Tools](#-technologies-and-tools-technical-analysis)          |
 | [Como rodar o projeto localmente](#-como-rodar-o-projeto-localmente)     | [How to run locally](#-how-to-run-locally)                                     |
+| [Limitações Conhecidas](#-limitações-conhecidas)                         | [Known Limitations](#-known-limitations)                                       |
 | [Aprendizados](#-aprendizados)                                           | [Learnings](#-learnings)                                                       |
 
 </div>
@@ -57,6 +59,14 @@ Abordagem utilizada:
 - Conversão entre qualquer par de moedas usando BRL como base intermediária.
 - Fluxo orientado a eventos de input/change, com sincronização de estado entre campo de origem e destino.
 - Fallback local de taxas para manter funcionalidade quando a API não responde.
+
+## 📌 Casos de Uso
+
+- Verificar cotação de moedas antes de realizar compra internacional.
+- Calcular valores de forma automática durante transações com cambistas.
+- Analisar custos de produtos internacionais em moeda local.
+- Comparar preços entre diferentes países durante pesquisa de viagem.
+- Validar cálculos de câmbio recebidos de terceiros.
 
 ## ✨ Funcionalidades
 
@@ -271,6 +281,16 @@ Preview da build:
 npm run preview
 ```
 
+## ⚠️ Limitações Conhecidas
+
+- Não possui persistência de dados (histórico de conversões não é salvo).
+- Não suporta múltiplos usuários simultâneos.
+- Não possui autenticação de usuário.
+- Não calcula taxa dinâmica entre pares não-BRL (todos passam por BRL como intermediária).
+- Não exibe histórico de conversões realizadas.
+- Não permite favoritar pares de moedas frequentemente usados.
+- Não possui integração com plataformas de pagamento.
+
 ## 📚 Aprendizados
 
 - Estruturação de fluxo bidirecional de conversão sem framework.
@@ -324,6 +344,14 @@ Approach:
 - Pair conversion through BRL as an intermediate base.
 - Event-driven flow using input/change listeners with synchronized source/target state.
 - Local fallback rates for API unavailability.
+
+## 📌 Use Cases
+
+- Check exchange rate before making an international purchase.
+- Automatically calculate values during transactions with money changers.
+- Analyze costs of international products in local currency.
+- Compare prices across different countries during travel research.
+- Validate exchange calculations received from third parties.
 
 ## ✨ Features
 
@@ -537,6 +565,16 @@ Preview production build:
 ```bash
 npm run preview
 ```
+
+## ⚠️ Known Limitations
+
+- No data persistence (conversion history is not saved).
+- Does not support multiple simultaneous users.
+- No user authentication.
+- Does not calculate dynamic rates for non-BRL pairs (all go through BRL as intermediary).
+- No conversion history display.
+- Cannot favorite frequently-used currency pairs.
+- No integration with payment platforms.
 
 ## 📚 Learnings
 
